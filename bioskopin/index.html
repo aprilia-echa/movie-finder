@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Bioskopin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      height: 100%;
+      background-color: #141414;
+      color: white;
+    }
+
+    body {
+      padding-top: 70px;
+    }
+
+    .bg {
+      background-image: url("images/bg.jpg");
+      background-size: cover;
+      background-position: center;
+      height: 100vh;
+      position: relative;
+      color: white;
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+      z-index: 1;
+    }
+
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 20px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: rgba(20, 20, 20, 0.9);
+      cursor: pointer;
+    }
+
+    .navbar h1 {
+      margin: 0;
+      font-size: 24px;
+      color: red;
+      padding-left: 20px;
+    }
+
+    .navbar input {
+      margin-right: 20px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: none;
+      width: 200px;
+      background-color: #333;
+      color: white;
+    }
+    
+    .welcome-text {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    background: radial-gradient(circle at center, rgba(229, 9, 20, 0.3) 0%, rgba(20, 20, 20, 0.9) 100%);
+  }
+
+    .welcome-text h2 {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .welcome-text p {
+      font-size: 18px;
+    }
+
+    .hero {
+      display: none;
+      align-items: center;
+      padding: 60px 40px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      min-height: 80vh;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to right, rgba(20,20,20,1) 40%, rgba(20,20,20,0.3));
+    }
+
+    .film-content {
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+    }
+
+    .film-title {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .film-meta {
+      font-size: 14px;
+      color: #bbb;
+      margin-bottom: 20px;
+    }
+
+    .film-desc {
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 15px;
+    }
+
+    .btn-play {
+      background-color: #e50914;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-list {
+      background-color: rgba(109, 109, 110, 0.7);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .loading {
+      text-align: center;
+      margin: 20px;
+      color: #aaa;
+    }
+
+    @media (max-width: 600px) {
+      .navbar {
+        flex-direction: column;
+      }
+      .navbar input {
+        width: 90%;
+        margin-top: 10px;
+      }
+      .hero { flex-direction: column; padding: 30px; }
+      .film-title { font-size: 30px; }
+      .btn-group { flex-direction: column; width: 100%; }
+      .btn-group button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1 onclick="kembaliKeHome()">Bioskopin</h1>
+    <input type="text" id="searchInput" placeholder="Cari film..." onkeydown="if(event.key==='Enter') cariFilm()" />
+  </div>
+
+  <div class="bg" id="beranda">
+    <div class="overlay"></div>
+    <div class="welcome-text">
+      <h2>Selamat Datang di Bioskopin</h2>
+      <p>Temukan film favoritmu dengan mudah!</p>
+    </div>
+  </div>
+
+  <p class="loading" id="loading"></p>
+
+  <div class="hero" id="hero">
+    <div class="film-content">
+      <div class="film-title" id="title"></div>
+      <div class="film-meta" id="meta"></div>
+      <div class="film-desc" id="desc"></div>
+      <div class="btn-group">
+        <button class="btn-play">▶ PUTAR</button>
+        <button class="btn-list">+ SIMPAN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TMDB_KEY = "de4b71fda6d7f503d0330bebdd7653e6";
+    let currentMovieId = null;
+    let currentMovieTitle = "";
+
+    async function cariFilm() {
+      const query = document.getElementById("searchInput").value.trim();
+      const loading = document.getElementById("loading");
+      const hero = document.getElementById("hero");
+      const beranda = document.getElementById("beranda");
+
+      if (!query) {
+        loading.textContent = "Masukkan judul film terlebih dahulu.";
+        hero.style.display = "none";
+        return;
+      }
+
+      loading.textContent = "Sedang mencari...";
+      hero.style.display = "none";
+      beranda.style.display = "none";
+
+      const searchRes = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(query)}&language=id-ID`);
+      const searchData = await searchRes.json();
+
+      if (!searchData.results || searchData.results.length === 0) {
+        loading.textContent = "Film tidak ditemukan.";
+        return;
+      }
+
+      const film = searchData.results[0];
+      currentMovieId = film.id;
+      currentMovieTitle = film.title;
+
+      const detailRes = await fetch(`https://api.themoviedb.org/3/movie/${film.id}?api_key=${TMDB_KEY}&language=id-ID`);
+      const detail = await detailRes.json();
+
+      const backdrop = detail.backdrop_path
+        ? `https://image.tmdb.org/t/p/original${detail.backdrop_path}`
+        : (detail.poster_path ? `https://image.tmdb.org/t/p/original${detail.poster_path}` : "");
+
+      if (backdrop) {
+        hero.style.backgroundImage = `url('${backdrop}')`;
+      }
+
+      document.getElementById("title").textContent = detail.title;
+      document.getElementById("meta").textContent = `${detail.release_date} • ${detail.runtime} menit • ${detail.genres.map(g => g.name).join(", ")}`;
+      document.getElementById("desc").textContent = detail.overview;
+
+      hero.style.display = "flex";
+      loading.textContent = "";
+    }
+
+    async function putarTrailer() {
+      if (!currentMovieId) return alert("Film belum dipilih.");
+
+      const res = await fetch(`https://api.themoviedb.org/3/movie/${currentMovieId}/videos?api_key=${TMDB_KEY}&language=id-ID`);
+      const data = await res.json();
+
+      let trailer = data.results.find(v =>
+        (v.type === "Trailer" || v.type === "Teaser" || v.type === "Clip") &&
+        v.site === "YouTube"
+      );
+
+      if (!trailer && data.results.length > 0) {
+        trailer = data.results.find(v => v.site === "YouTube");
+      }
+
+      if (trailer) {
+        window.open(`https://www.youtube.com/watch?v=${trailer.key}`, '_blank');
+      } else {
+        window.open(`https://www.youtube.com/results?search_query=trailer ${currentMovieTitle}`, '_blank');
+      }
+    }
+
+    function simpanFilm() {
+      if (!currentMovieTitle) return alert("Film belum dipilih.");
+
+      let daftar = JSON.parse(localStorage.getItem("daftarFavorit")) || [];
+      if (!daftar.includes(currentMovieTitle)) {
+        daftar.push(currentMovieTitle);
+        localStorage.setItem("daftarFavorit", JSON.stringify(daftar));
+        alert(`✅ "${currentMovieTitle}" disimpan ke daftar favorit.`);
+      } else {
+        alert(`ℹ "${currentMovieTitle}" sudah ada di daftar.`);
+      }
+    }
+
+    function kembaliKeHome() {
+      document.getElementById("beranda").style.display = "block";
+      document.getElementById("hero").style.display = "none";
+      document.getElementById("loading").textContent = "";
+      document.getElementById("searchInput").value = "";
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelector(".btn-play").addEventListener("click", putarTrailer);
+      document.querySelector(".btn-list").addEventListener("click", simpanFilm);
+    });
+  </script>
+
+</body>
+</html>
